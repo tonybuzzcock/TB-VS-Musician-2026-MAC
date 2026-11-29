@@ -20,6 +20,11 @@ namespace
     const double kKnee741  = 0.8;      // V
     const double kRout741  = 75.0;     // ohms, open-loop output resistance
 
+    // V-S module (AS00015/A) drive. The module is powered from the +/-16 V rails
+    // but its insides are not on the drawing. Its gain stage is voiced to the
+    // owner's amp: Channel 2 breaks up from Gain 3 and sustains heavily at 10.
+    const double kModuleGain = 5.5;
+
     const double kPickupR  = 6000.0;   // guitar pickup DC resistance
     const double kPotMin   = 10.0;     // wiper contact / end resistance
 
@@ -39,12 +44,29 @@ namespace
     const double kIMax     = 7.5;      // A, Q4/Q5 V-I limiter, roughly
     const double kIQuiet   = 0.06;     // A per rail at idle
 
-    const double kVFullScale = 40.0;   // V peak at the speaker = 1.0 out
+    const double kVFullScale = 40.0;   // V peak at the speaker = 1.0 out (before the trim below)
+
+    // Voiced to the owner's amp (both measured against their favourite sound,
+    // first found at Gain 10, Master 10, Input +5 dB, Output -17.6 dB):
+    //  - the power amp reaches at Master 6 the drive it used to reach only at 10
+    //  - Output 0 gives the level that sound had at -17.6 dB
+    const double kPowerDrive  = 6.1;    // = 1 / audioTaper (0.6)
+    const double kOutputTrimDb = -17.6;
+
+    // Channel 2 Gain law, in dB relative to the circuit at full Gain, for knob
+    // positions 0..10. Breaks up from 3, the owner's sound at 6, a little more
+    // beyond, and no jump at the end.
+    const double kGainLawDb[11] = { -100.0, -21.9, -16.5, -11.2, -5.9, -0.5, 4.8,
+                                    6.6, 8.0, 9.0, 9.8 };
+
+    const double kOutputTrim = 0.13182567385564073;   // 10^(kOutputTrimDb / 20)
 
     inline double clamp01 (double x) { return x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x); }
     inline double dbToGain (double dB) { return std::pow (10.0, dB / 20.0); }
     inline double potR (double r) { return r < kPotMin ? kPotMin : r; }
 }
+
+double MusicianAmp::speakerVoltsPerUnit() { return kVFullScale / kOutputTrim; }
 
 double MusicianAmp::audioTaper (double x)
 {
@@ -63,6 +85,7 @@ MusicianAmp::MusicianAmp()
       smoothCoeff (0.001), potCountdown (0), heavyApplied (false),
       ch1Active (true), ch2Active (false)
 {
+    gainDrive = 1.0;
     const double defaults[kNumKnobs] = { 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.3, 0.35 };
     for (int i = 0; i < kNumKnobs; ++i)
         knobTarget[i] = knobCur[i] = defaults[i];
@@ -330,12 +353,24 @@ void MusicianAmp::applyPots (bool force)
     (void) force;
     const double R25 = 25000.0, R100 = 100000.0;
 
-    // VR2 Gain, 25K reverse-log, dual action: the CW leg shunts the feedback
-    // (more gain clockwise), the other leg shunts the stage output to ground.
+    // VR2 Gain, 25K R/LOG, dual action. The circuit is held at its full-Gain
+    // values and the knob is applied as a smooth drive law at the channel input
+    // (kGainLawDb), voiced to the owner's amp: drawn literally, all of Heavy's
+    // extra gain arrived in the last notch of the dial.
     {
-        const double rfb = R25 * audioTaper (1.0 - knobCur[kCh1Gain]);
-        ch1a.setR (eGainFb, potR (rfb));
-        ch1b.setR (eGainOut, potR (R25 - rfb));
+        ch1a.setR (eGainFb, potR (0.0));
+        ch1b.setR (eGainOut, R25);
+        const double k = knobCur[kCh1Gain] * 10.0;
+        double dB;
+        if (k >= 10.0) dB = kGainLawDb[10];
+        else
+        {
+            const int i = (int) k;
+            const double f = k - i;
+            dB = kGainLawDb[i] + (kGainLawDb[i + 1] - kGainLawDb[i]) * f;
+        }
+        gainDrive = std::pow (10.0, dB / 20.0);
+        if (k < 1.0) gainDrive = std::pow (10.0, kGainLawDb[1] / 20.0) * k;   // fades to silence at 0
     }
     ch1a.setR (eHeavy, heavy ? 1000.0 : 1.0e9);
     heavyApplied = heavy;
@@ -409,6 +444,7 @@ void MusicianAmp::setOutputGainDb (double dB){ outGainT = dbToGain (dB); }
 
 double MusicianAmp::processCh1 (double g)
 {
+    g *= gainDrive;
     ch1a.process (&g);
     double v = ch1a.v (ch1aOut);
     ch1b.process (&v);
@@ -416,6 +452,19 @@ double MusicianAmp::processCh1 (double g)
 
     // V-S module
     x = voiceHigh.process (voiceMid.process (voiceLow.process (x)));
+
+    // Module gain stage, clipping against its rails like the 741s
+    {
+        double y = x * kModuleGain;
+        const double lin = kSwing741 - kKnee741;
+        const double ay = std::fabs (y);
+        if (ay > lin)
+        {
+            const double z = lin + kKnee741 * (1.0 - std::exp (-(ay - lin) / kKnee741));
+            y = y < 0.0 ? -z : z;
+        }
+        x = y;
+    }
     if (valve)
     {
         // Asymmetric soft saturation and smoothing in place of the 741's hard edge.
@@ -543,7 +592,7 @@ void MusicianAmp::process (const float* in, float* out, int numSamples)
             drv[k] = revDrv.v (revDrvOut);
 
             const double mix = kMixCh * (v1 + v2) + kMixRev * mRev * revUp[k];
-            const double vs = powerAmp (mix * mVol);
+            const double vs = powerAmp (mix * mVol * kPowerDrive);
 
             // Both outputs run all the time so the Speaker switch can crossfade cleanly.
             const double vc = speaker.v (spkCone);
@@ -565,7 +614,7 @@ void MusicianAmp::process (const float* in, float* out, int numSamples)
         spkMix += ((speakerOn ? 1.0 : 0.0) - spkMix) * a;
         const double y = yTerm + (yAc - yTerm) * spkMix;
 
-        double o = y * (outGainC / kVFullScale);
+        double o = y * (outGainC / kVFullScale) * kOutputTrim;
         if (! (o == o)) { reset(); o = 0.0; }
         out[n] = (float) o;
     }

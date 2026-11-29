@@ -74,6 +74,7 @@ public:
     bool   currentLimitHit() const { return climHit; }
 
     static double audioTaper (double x);
+    static double speakerVoltsPerUnit();   // volts at the speaker per 1.0 of output (Output at 0 dB)
 
 private:
     // Knob indices for smoothing
@@ -119,6 +120,7 @@ private:
 
     // Controls
     double knobTarget[kNumKnobs], knobCur[kNumKnobs];
+    double gainDrive;   // Channel 2 Gain law, applied at the channel input
     bool ch2Rev, ch1Rev, heavy, valve, speakerOn;
     int channel;
     double inGainT, inGainC, outGainT, outGainC;

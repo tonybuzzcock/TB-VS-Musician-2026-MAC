@@ -83,7 +83,7 @@ static double gainDb (MusicianAmp& a, double f)
     const double amp = 1.0e-5;
     a.reset();
     std::vector<float> o = run (a, sine (f, amp, 0.4));
-    return 20.0 * std::log10 (peakFrom (o, o.size() / 2) * 40.0 / amp);
+    return 20.0 * std::log10 (peakFrom (o, o.size() / 2) * MusicianAmp::speakerVoltsPerUnit() / amp);
 }
 
 // Fraction of output energy above f (single-bin-free crude spectral measure via first difference)
@@ -245,13 +245,13 @@ int main (int argc, char** argv)
         a.setMasterVolume (0.45);
         a.reset(); a.clearPeakAmps();
         std::vector<float> o = run (a, sine (1000.0, 0.05, 0.5));
-        const double vClean = peakFrom (o, o.size() / 2) * 40.0;
+        const double vClean = peakFrom (o, o.size() / 2) * MusicianAmp::speakerVoltsPerUnit();
         std::printf ("     moderate level: %.1f V peak at the speaker\n", vClean);
 
         a.setCh1Gain (1.0); a.setMasterVolume (1.0); a.setVoiceHeavy (true);
         a.reset(); a.clearPeakAmps();
         o = run (a, sine (1000.0, 0.5, 1.5));
-        const double vMax = peakFrom (o, o.size() / 2) * 40.0;
+        const double vMax = peakFrom (o, o.size() / 2) * MusicianAmp::speakerVoltsPerUnit();
         const double sag = a.railPositive();
         std::printf ("     flat out: %.1f V peak (%.0f W into 8 ohms), peak current %.2f A, rail +%.1f V\n",
                      vMax, vMax * vMax / 16.0, a.peakSpeakerAmps(), sag);
