@@ -185,8 +185,14 @@ int main (int argc, char** argv)
     check (val (p, pp, tbvs::kChannel) == 2.0, "Channel slide switch to 1+2");
     click (win, panel, NSMakePoint (141, 296));
     check (val (p, pp, tbvs::kChannel) == 0.0, "Channel slide switch to 1");
-    click (win, panel, NSMakePoint (330, 306));
+    click (win, panel, NSMakePoint (300, 306));
     check (val (p, pp, tbvs::kSpeaker) == 0.0, "Speaker rocker switches off");
+    mouse (win, panel, NSEventTypeLeftMouseDown,    NSMakePoint (385, 296));
+    mouse (win, panel, NSEventTypeLeftMouseDragged, NSMakePoint (385, 266));
+    mouse (win, panel, NSEventTypeLeftMouseUp,      NSMakePoint (385, 266));
+    check (val (p, pp, tbvs::kBoost) > 0.1, "BOOST knob turns up");
+    click (win, panel, NSMakePoint (385, 296), 2);
+    check (val (p, pp, tbvs::kBoost) == 0.0, "double-click puts BOOST back to 0");
 
     std::printf ("\nPresets\n");
     #define SLOT(k) NSMakePoint (672.0 + (k) * 27.0 + 12.0, 296.0)

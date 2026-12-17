@@ -51,6 +51,7 @@ keeps the drawing's names.
 | 16 | Speaker | *plugin only*: miked 2x12, or the speaker-terminal signal for your own IR | On / Off |
 | 17 | Input | *plugin only*: input trim | ±12 dB |
 | 18 | Output | *plugin only*: output trim | ±24 dB |
+| 19 | Boost | *plugin only*: clean boost before the amp, for guitars recorded through a clean line input; a straight wire at 0, rounds off smoothly near its ceiling, inside the 4x oversampling | 0 to +24 dB |
 
 ## The panel
 

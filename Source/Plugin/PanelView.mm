@@ -60,9 +60,10 @@ const Ctl kCtls[] = {
     { kMasterVolume, kCtlKnob,    1140, 112, 22, "VOLUME",   0, 0, 0 },
     // Plugin strip
     { kChannel,      kCtlSlide3,   170, 296, 0,  "CHANNEL",  "1", "2", "1+2" },
-    { kSpeaker,      kCtlRocker,   330, 296, 0,  "SPEAKER",  "OFF", "ON", 0 },
-    { kInput,        kCtlSmallKnob,450, 296, 15, "INPUT",    "-12", "+12", 0 },
-    { kOutput,       kCtlSmallKnob,555, 296, 15, "OUTPUT",   "-24", "+24", 0 },
+    { kSpeaker,      kCtlRocker,   300, 296, 0,  "SPEAKER",  "OFF", "ON", 0 },
+    { kBoost,        kCtlSmallKnob,385, 296, 15, "BOOST",    "0",   "+24", 0 },
+    { kInput,        kCtlSmallKnob,465, 296, 15, "INPUT",    "-12", "+12", 0 },
+    { kOutput,       kCtlSmallKnob,545, 296, 15, "OUTPUT",   "-24", "+24", 0 },
 };
 
 // Preset section in the strip: a SAVE button and slots 1..8, then the readout

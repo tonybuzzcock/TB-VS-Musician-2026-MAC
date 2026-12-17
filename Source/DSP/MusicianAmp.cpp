@@ -11,6 +11,10 @@ namespace hhvs
 
 namespace
 {
+    // BOOST stage: its output rounds off smoothly towards this level (volts of
+    // guitar signal; a strong humbucker peaks near 1 V), a sixth-order knee
+    const double kBoostCeiling = 1.5;
+
     const int kPotUpdateInterval = 16;
 
     // 741 op-amp
@@ -81,7 +85,7 @@ MusicianAmp::MusicianAmp()
       coneVPrev (0.0), cabNorm (1.0), spkMix (1.0),
       ch2Rev (false), ch1Rev (true), heavy (false), valve (false), speakerOn (true),
       channel (kChannel1),
-      inGainT (1.0), inGainC (1.0), outGainT (1.0), outGainC (1.0),
+      inGainT (1.0), inGainC (1.0), outGainT (1.0), outGainC (1.0), boostT (1.0), boostC (1.0),
       smoothCoeff (0.001), potCountdown (0), heavyApplied (false),
       ch1Active (true), ch2Active (false)
 {
@@ -321,6 +325,7 @@ void MusicianAmp::reset()
 {
     for (int i = 0; i < kNumKnobs; ++i) knobCur[i] = knobTarget[i];
     inGainC = inGainT;
+    boostC = boostT;
     outGainC = outGainT;
     applyPots (true);
     applyModuleEq();
@@ -438,6 +443,25 @@ void MusicianAmp::setChannel (int ch)        { channel = (ch < 0 || ch > 2) ? 0 
 void MusicianAmp::setSpeaker (bool on)       { speakerOn = on; }
 void MusicianAmp::setInputGainDb (double dB) { inGainT = dbToGain (dB); }
 void MusicianAmp::setOutputGainDb (double dB){ outGainT = dbToGain (dB); }
+void MusicianAmp::setBoostDb (double dB)
+{
+    if (! (dB == dB)) dB = 0.0;
+    boostT = dbToGain (dB < 0.0 ? 0.0 : (dB > 24.0 ? 24.0 : dB));
+}
+
+double MusicianAmp::boostStage (double x, double gain)
+{
+    // The ceiling comes in with the boost: at 0 dB the stage is exactly a
+    // straight wire (the approved sound is untouched); from +6 dB up the
+    // output rounds off towards kBoostCeiling.
+    const double amt = gain - 1.0;
+    if (amt <= 1.0e-6) return x * gain;
+    const double ceiling = kBoostCeiling / (amt < 1.0 ? amt : 1.0);
+    const double y = x * gain;
+    const double r = std::fabs (y) / ceiling;       // well below the ceiling this is linear
+    const double r2 = r * r;
+    return y / std::pow (1.0 + r2 * r2 * r2, 1.0 / 6.0);
+}
 
 //==============================================================================
 // Signal path
@@ -575,12 +599,14 @@ void MusicianAmp::process (const float* in, float* out, int numSamples)
         }
 
         inGainC  += (inGainT - inGainC) * a;
+        boostC   += (boostT - boostC) * a;
         outGainC += (outGainT - outGainC) * a;
         const double mVol = audioTaper (knobCur[kMVol]);
         const double mRev = knobCur[kMRev];   // 1K linear
 
         const double x = (double) in[n] * inGainC;
         osMain.upsample (x, up);
+        for (int k = 0; k < F; ++k) up[k] = boostStage (up[k], boostC);
 
         for (int k = 0; k < F; ++k)
         {

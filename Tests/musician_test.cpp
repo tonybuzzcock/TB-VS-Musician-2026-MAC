@@ -169,6 +169,79 @@ static void cleanSetup (MusicianAmp& a)
     a.setInputGainDb (0.0); a.setOutputGainDb (0.0);
 }
 
+static void testBoost()
+{
+    std::printf ("\nBOOST (plugin strip)\n");
+    check (MusicianAmp::boostStage (0.7, 1.0) == 0.7 && MusicianAmp::boostStage (-1.3, 1.0) == -1.3,
+           "BOOST at 0 dB is a straight wire");
+    {
+        MusicianAmp a, b;
+        b.setBoostDb (0.0);
+        a.prepare (kSr); b.prepare (kSr);
+        const std::vector<float> in = sine (196.0, 0.3, 1.0);
+        const std::vector<float> oa = run (a, in), ob = run (b, in);
+        double d = 0.0;
+        for (size_t i = 0; i < oa.size(); ++i) d = std::max (d, (double) std::fabs (oa[i] - ob[i]));
+        check (d == 0.0, "BOOST at 0 leaves the sound exactly as before");
+    }
+    {
+        double lv[2];
+        for (int k = 0; k < 2; ++k)
+        {
+            MusicianAmp a;
+            cleanSetup (a); a.setBoostDb (k ? 12.0 : 0.0);
+            a.prepare (kSr);
+            const std::vector<float> o = run (a, sine (400.0, 1.0e-5, 0.5));   // small signal, as the gain tests
+            lv[k] = rmsFrom (o, o.size() / 2);
+        }
+        const double g = 20.0 * std::log10 (lv[1] / lv[0]);
+        std::printf ("    10 uV note: +12 dB BOOST raises the output %.2f dB\n", g);
+        check (std::fabs (g - 12.0) < 0.3, "BOOST is clean gain at playing levels");
+    }
+    {
+        double cap = 0.0;
+        bool mono = true;
+        for (int i = -400; i <= 400; ++i) cap = std::max (cap, std::fabs (MusicianAmp::boostStage (i * 0.05, 15.85)));
+        for (int i = 0; i < 400; ++i)
+            if (MusicianAmp::boostStage ((i + 1) * 0.05, 15.85) < MusicianAmp::boostStage (i * 0.05, 15.85) - 1e-12) mono = false;
+        std::printf ("    +24 dB on up to 20 V in: output never above %.2f V\n", cap);
+        check (cap <= 1.5 + 1e-9 && mono, "BOOST rounds off smoothly at its ceiling (1.5 V), never folding back");
+    }
+    {
+        // Brightness of the distortion: energy in the slope (high harmonics) relative to the level
+        MusicianAmp a, b;
+        b.setBoostDb (12.0);
+        a.prepare (kSr); b.prepare (kSr);
+        const std::vector<float> in = sine (196.0, 0.15, 1.0);
+        const std::vector<float> oa = run (a, in), ob = run (b, in);
+        double h[2];
+        const std::vector<float>* o[2] = { &oa, &ob };
+        for (int k = 0; k < 2; ++k)
+        {
+            double d2 = 0.0, x2 = 0.0;
+            const std::vector<float>& v = *o[k];
+            for (size_t i = v.size() / 2; i < v.size(); ++i) { const double d = v[i] - v[i - 1]; d2 += d * d; x2 += (double) v[i] * v[i]; }
+            h[k] = 10.0 * std::log10 (d2 / x2);
+        }
+        std::printf ("    150 mV note, panel defaults: upper harmonics %.2f dB -> %.2f dB with +12 dB BOOST\n", h[0], h[1]);
+        check (h[1] > h[0] + 0.5 && allFinite (ob, 3.0), "BOOST drives the amp harder (more crunch)");
+    }
+    {
+        unsigned int seed = 777u;
+        MusicianAmp* a = new MusicianAmp;
+        a->setBoostDb (24.0); a->setCh1Gain (1.0); a->setValveSound (true); a->setChannel (2);
+        a->prepare (kSr);
+        std::vector<float> noise ((size_t) (0.5 * kSr));
+        for (size_t i = 0; i < noise.size(); ++i)
+        {
+            seed = seed * 1664525u + 1013904223u;
+            noise[i] = (float) (((seed >> 8) / 16777216.0 * 2.0 - 1.0) * 4.0);
+        }
+        check (allFinite (run (*a, noise), 3.0), "+24 dB BOOST with loud noise: finite, bounded");
+        delete a;
+    }
+}
+
 int main (int argc, char** argv)
 {
     const std::string outDir = argc > 1 ? argv[1] : "renders";
@@ -448,6 +521,7 @@ int main (int argc, char** argv)
         writeWav (outDir + "/dry_input.wav", dry, kSr);
     }
 
+    testBoost();
     std::printf ("\n%s (%d failure%s)\n", failures ? "FAILED" : "ALL DSP CHECKS PASSED", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

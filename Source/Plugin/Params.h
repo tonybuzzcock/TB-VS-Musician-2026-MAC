@@ -20,34 +20,37 @@ enum Param
     kVoice, kValveSound, kMasterReverb, kMasterVolume,
     // Plugin only (bottom strip of the editor)
     kChannel, kSpeaker, kInput, kOutput,
+    // Added later: kept last so saved presets keep their order
+    kBoost,
     kNumParams
 };
 
-enum Kind { kKnob, kTone, kSwitch, kVoiceSw, kChannelSel, kDb12, kDb24 };
+enum Kind { kKnob, kTone, kSwitch, kVoiceSw, kChannelSel, kDb12, kDb24, kBoostDb };
 
 const char* const kParamNames[kNumParams] = {
     "1 Volume", "1 Bass", "1 Treble", "1 Reverb",
     "2 Gain", "2 Bass", "Middle", "2 Treble", "Presence", "2 Reverb",
     "Voice", "ValveSnd", "M Reverb", "M Volume",
-    "Channel", "Speaker", "Input", "Output"
+    "Channel", "Speaker", "Input", "Output", "Boost"
 };
 
 const int kParamKind[kNumParams] = {
     kKnob, kTone, kTone, kSwitch,
     kKnob, kTone, kTone, kTone, kTone, kSwitch,
     kVoiceSw, kSwitch, kKnob, kKnob,
-    kChannelSel, kSwitch, kDb12, kDb24
+    kChannelSel, kSwitch, kDb12, kDb24, kBoostDb
 };
 
 const float kDefaults[kNumParams] = {
     0.5f, 0.5f, 0.5f, 0.0f,
     0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 1.0f,
     0.0f, 0.0f, 0.3f, 0.35f,
-    0.5f, 1.0f, 0.5f, 0.5f
+    0.5f, 1.0f, 0.5f, 0.5f, 0.0f
 };
 
 const double kInputRangeDb  = 12.0;
 const double kOutputRangeDb = 24.0;
+const double kBoostRangeDb  = 24.0;   // BOOST: 0 to +24 dB of clean gain before the amp
 
 inline bool isOn (float v) { return v >= 0.5f; }
 

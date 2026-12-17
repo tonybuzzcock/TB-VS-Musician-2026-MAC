@@ -60,13 +60,13 @@ const char* const kLongNames[kNumParams] = {
     "Ch 1 Volume", "Ch 1 Bass", "Ch 1 Treble", "Ch 1 Reverb",
     "Ch 2 Gain", "Ch 2 Bass", "Ch 2 Middle", "Ch 2 Treble", "Ch 2 Presence", "Ch 2 Reverb",
     "Voice", "Valve Sound", "Master Reverb", "Master Volume",
-    "Channel", "Speaker", "Input", "Output"
+    "Channel", "Speaker", "Input", "Output", "Boost"
 };
 const char* const kModules[kNumParams] = {
     "Channel 1", "Channel 1", "Channel 1", "Channel 1",
     "Channel 2", "Channel 2", "Channel 2", "Channel 2", "Channel 2", "Channel 2",
     "Channel 2", "Channel 2", "Master", "Master",
-    "Plugin", "Plugin", "Plugin", "Plugin"
+    "Plugin", "Plugin", "Plugin", "Plugin", "Plugin"
 };
 
 bool isStepped (int i)
@@ -119,6 +119,7 @@ void formatValue (int i, float v, char* buf, size_t size)
         }
         case kDb12:       std::snprintf (buf, size, "%+.1f dB", (v * 2.0 - 1.0) * kInputRangeDb); break;
         case kDb24:       std::snprintf (buf, size, "%+.1f dB", (v * 2.0 - 1.0) * kOutputRangeDb); break;
+        case kBoostDb:    std::snprintf (buf, size, "%+.1f dB", v * kBoostRangeDb); break;
         default:          if (size) buf[0] = 0; break;
     }
 }
@@ -297,6 +298,7 @@ private:
                 case kSpeaker:      a.setSpeaker (on); break;
                 case kInput:        a.setInputGainDb ((v * 2.0 - 1.0) * kInputRangeDb); break;
                 case kOutput:       a.setOutputGainDb ((v * 2.0 - 1.0) * kOutputRangeDb); break;
+                case kBoost:        a.setBoostDb (v * kBoostRangeDb); break;
                 default: break;
             }
         }
@@ -501,6 +503,7 @@ private:
         if (k == kKnob)      v = d / 10.0;
         else if (k == kTone) v = d / 10.0 + 0.5;
         else if (k == kDb12) v = (d / kInputRangeDb + 1.0) * 0.5;
+        else if (k == kBoostDb) v = d / kBoostRangeDb;
         else                 v = (d / kOutputRangeDb + 1.0) * 0.5;
         *out = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
         return true;

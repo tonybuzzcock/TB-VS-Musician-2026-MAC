@@ -60,6 +60,11 @@ public:
     void setSpeaker (bool on);
     void setInputGainDb (double dB);
     void setOutputGainDb (double dB);
+    // BOOST: clean gain before the amp (0..+24 dB), like a guitar preamp,
+    // rounding off smoothly near its ceiling instead of clipping hard.
+    // Runs inside the 4x oversampling, so a hot setting stays free of aliasing.
+    void setBoostDb (double dB);
+    static double boostStage (double x, double gain);
 
     void process (const float* in, float* out, int numSamples);
 
@@ -123,7 +128,7 @@ private:
     double gainDrive;   // Channel 2 Gain law, applied at the channel input
     bool ch2Rev, ch1Rev, heavy, valve, speakerOn;
     int channel;
-    double inGainT, inGainC, outGainT, outGainC;
+    double inGainT, inGainC, outGainT, outGainC, boostT, boostC;
     double smoothCoeff;
     int potCountdown;
     bool heavyApplied;

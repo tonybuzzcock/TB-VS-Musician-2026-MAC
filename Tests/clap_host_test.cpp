@@ -137,10 +137,10 @@ int main (int argc, char** argv)
 
     std::printf ("\nParameters\n");
     const clap_plugin_params_t* pp = (const clap_plugin_params_t*) p->get_extension (p, CLAP_EXT_PARAMS);
-    check (pp && pp->count (p) == tbvs::kNumParams, "18 parameters");
+    check (pp && pp->count (p) == tbvs::kNumParams && tbvs::kNumParams == 19, "19 parameters");
     const char* order[tbvs::kNumParams] = { "Ch 1 Volume", "Ch 1 Bass", "Ch 1 Treble", "Ch 1 Reverb", "Ch 2 Gain",
         "Ch 2 Bass", "Ch 2 Middle", "Ch 2 Treble", "Ch 2 Presence", "Ch 2 Reverb", "Voice", "Valve Sound",
-        "Master Reverb", "Master Volume", "Channel", "Speaker", "Input", "Output" };
+        "Master Reverb", "Master Volume", "Channel", "Speaker", "Input", "Output", "Boost" };
     bool namesOk = true, defaultsOk = true;
     for (uint32_t i = 0; i < pp->count (p); ++i)
     {
