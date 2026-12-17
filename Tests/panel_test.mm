@@ -185,17 +185,17 @@ int main (int argc, char** argv)
     check (val (p, pp, tbvs::kChannel) == 2.0, "Channel slide switch to 1+2");
     click (win, panel, NSMakePoint (141, 296));
     check (val (p, pp, tbvs::kChannel) == 0.0, "Channel slide switch to 1");
-    click (win, panel, NSMakePoint (300, 306));
+    click (win, panel, NSMakePoint (270, 306));
     check (val (p, pp, tbvs::kSpeaker) == 0.0, "Speaker rocker switches off");
-    mouse (win, panel, NSEventTypeLeftMouseDown,    NSMakePoint (385, 296));
-    mouse (win, panel, NSEventTypeLeftMouseDragged, NSMakePoint (385, 266));
-    mouse (win, panel, NSEventTypeLeftMouseUp,      NSMakePoint (385, 266));
+    mouse (win, panel, NSEventTypeLeftMouseDown,    NSMakePoint (365, 296));
+    mouse (win, panel, NSEventTypeLeftMouseDragged, NSMakePoint (365, 266));
+    mouse (win, panel, NSEventTypeLeftMouseUp,      NSMakePoint (365, 266));
     check (val (p, pp, tbvs::kBoost) > 0.1, "BOOST knob turns up");
-    click (win, panel, NSMakePoint (385, 296), 2);
+    click (win, panel, NSMakePoint (365, 296), 2);
     check (val (p, pp, tbvs::kBoost) == 0.0, "double-click puts BOOST back to 0");
 
     std::printf ("\nPresets\n");
-    #define SLOT(k) NSMakePoint (672.0 + (k) * 27.0 + 12.0, 296.0)
+    #define SLOT(k) NSMakePoint (714.0 + (k) * 27.0 + 12.0, 296.0)
     // Set two values the way a host would (flush), then save to slot 3
     {
         clap_event_param_value_t ev[2];
@@ -213,7 +213,7 @@ int main (int argc, char** argv)
         OutEvents o; pp->flush (p, &in, &o.list);
     }
     pump (0.1);
-    click (win, panel, NSMakePoint (635, 296));   // SAVE
+    click (win, panel, NSMakePoint (677, 296));   // SAVE
     click (win, panel, SLOT (2));                  // slot 3
     FILE* pf = std::fopen (presetFile.c_str(), "r");
     check (pf != nullptr, "SAVE then a slot writes the preset file");
@@ -257,7 +257,7 @@ int main (int argc, char** argv)
     renderPNG (panel, dir + "/panel_preset_loaded.png");
 
     // Clicking the readout while the preset is in use renames it; Esc keeps the old name
-    click (win, panel, NSMakePoint (1038.5, 296));
+    click (win, panel, NSMakePoint (1059.5, 296));
     field = nil;
     for (NSView* sv in [panel subviews]) if ([sv isKindOfClass: [NSTextField class]]) field = (NSTextField*) sv;
     check (field != nil && [[field stringValue] isEqualToString: @"Big slow flange"], "clicking the readout opens the name to edit");

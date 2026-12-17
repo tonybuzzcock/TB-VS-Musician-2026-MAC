@@ -60,16 +60,16 @@ const Ctl kCtls[] = {
     { kMasterVolume, kCtlKnob,    1140, 112, 22, "VOLUME",   0, 0, 0 },
     // Plugin strip
     { kChannel,      kCtlSlide3,   170, 296, 0,  "CHANNEL",  "1", "2", "1+2" },
-    { kSpeaker,      kCtlRocker,   300, 296, 0,  "SPEAKER",  "OFF", "ON", 0 },
-    { kBoost,        kCtlSmallKnob,385, 296, 15, "BOOST",    "0",   "+24", 0 },
-    { kInput,        kCtlSmallKnob,465, 296, 15, "INPUT",    "-12", "+12", 0 },
-    { kOutput,       kCtlSmallKnob,545, 296, 15, "OUTPUT",   "-24", "+24", 0 },
+    { kSpeaker,      kCtlRocker,   270, 296, 0,  "SPEAKER",  "OFF", "ON", 0 },
+    { kBoost,        kCtlSmallKnob,365, 296, 15, "BOOST",    "0",   "+24", 0 },
+    { kInput,        kCtlSmallKnob,470, 296, 15, "INPUT",    "-12", "+12", 0 },
+    { kOutput,       kCtlSmallKnob,575, 296, 15, "OUTPUT",   "-24", "+24", 0 },
 };
 
 // Preset section in the strip: a SAVE button and slots 1..8, then the readout
-const NSRect kSaveRect = { { 608.0, 284.0 }, { 54.0, 24.0 } };
-const CGFloat kSlotX0 = 672.0, kSlotPitch = 27.0, kSlotW = 24.0, kSlotY = 284.0, kSlotH = 24.0;
-const NSRect kReadoutRect = { { 905.0, 276.0 }, { 267.0, 40.0 } };
+const NSRect kSaveRect = { { 650.0, 284.0 }, { 54.0, 24.0 } };
+const CGFloat kSlotX0 = 714.0, kSlotPitch = 27.0, kSlotW = 24.0, kSlotY = 284.0, kSlotH = 24.0;
+const NSRect kReadoutRect = { { 947.0, 276.0 }, { 225.0, 40.0 } };
 
 inline NSRect slotRect (int k) { return NSMakeRect (kSlotX0 + k * kSlotPitch, kSlotY, kSlotW, kSlotH); }
 const int kNumCtls = (int) (sizeof (kCtls) / sizeof (kCtls[0]));
